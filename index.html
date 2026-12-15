@@ -935,7 +935,8 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 .msg { display: flex; gap: 10px; max-width: 94%; scroll-margin: 16px; }
 .msg-eu { align-self: flex-end; flex-direction: column; align-items: flex-end; max-width: 86%; }
 .msg-hora { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--tinta-3); }
-.msg-bolha { padding: 10px 14px; border-radius: var(--r-cartao); background: var(--papel-2); min-width: 0; }
+/* max-width: a bolha nunca passa da largura da conversa, mesmo com uma citação longa dentro dela */
+.msg-bolha { padding: 10px 14px; border-radius: var(--r-cartao); background: var(--papel-2); min-width: 0; max-width: 100%; }
 .msg-eu .msg-bolha { background: var(--quente-suave); }
 .msg-bolha p { font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
 .msg-corpo { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -948,7 +949,11 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 @keyframes etiqueta-entra { from { opacity: 0; transform: translateX(-10px); } }
 .msg-fontes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .msg-fontes:empty { display: none; }
-.msg-fontes .chip { background: var(--papel); border: 1px solid var(--traco); }
+/* O selo da citação herda o nowrap do .chip-mono (20-componentes.css). Na bolha ele quebra entre as palavras quando
+   não cabe na linha, como a citação do seguro-garantia a 390 px. Cada palavra é um bloco em linha (fontesChip, em
+   40-teams.js), que só se parte por dentro se sozinha passar da bolha; assim o código não quebra no hífen. */
+.msg-fontes .chip { background: var(--papel); border: 1px solid var(--traco); min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.msg-fontes .cit-palavra { display: inline-block; max-width: 100%; }
 .msg-extra { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .msg-extra:empty { display: none; }
 .msg-acoes { display: flex; align-items: center; gap: 6px; }
@@ -993,7 +998,8 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 .aval-feita-ico .icone { width: 14px; height: 14px; }
 .aval-feita-texto { display: grid; justify-items: start; gap: 2px; min-width: 0; }
 .aval-feita-texto p { font-size: 13px; line-height: 19px; color: var(--tinta-2); overflow-wrap: anywhere; }
-.aval-feita-texto .btn-link { margin-left: -4px; }
+/* o link para a melhoria quebra em duas linhas quando não cabe, como "Ver a PM-09 na ficha do agente" a 360 px */
+.aval-feita-texto .btn-link { margin-left: -4px; max-width: 100%; white-space: normal; text-align: left; }
 @media (prefers-reduced-motion: reduce) { .aval-form, .aval-feita { animation: msg-fade 200ms ease both; } }
 
 .outra { width: 100%; }
@@ -1178,7 +1184,9 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
   .teams-grade { grid-template-columns: minmax(0, 1fr); height: auto; }
   .teams-col { position: static; height: auto; }
   /* svh, e não dvh: a altura não muda quando a barra do navegador aparece ou some, então o painel abaixo não se move */
-  .janela-teams { height: clamp(560px, 78svh, 700px); flex: none; }
+  /* scroll-margin-top: quando a resposta chega, voltarParaAJanela (40-teams.js) para o topo da janela logo abaixo do
+     cabeçalho fixo, que tem 64 px (30-casca.css), com 8 px de folga */
+  .janela-teams { height: clamp(560px, 78svh, 700px); flex: none; scroll-margin-top: 72px; }
   .orq { min-height: 480px; }
   .orq-passos { flex: none; }
   .teams-esq .esq:first-child { height: 520px !important; }
@@ -1199,6 +1207,9 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
   .jt-escolha:not(.compacto) .jt-cartoes:has(> .jt-cartao:nth-child(5)) .jt-cartao-texto { -webkit-line-clamp: 5; }
   .orq-topo { padding: 14px 16px; }
   .orq-passos { padding: 16px; }
+  /* A barra de navegação fica no pé da tela (64 px mais a área segura, 30-casca.css): o passo acompanhado nos passos 1
+     a 4 para acima dela, com a mesma folga de 24 px que tem no desktop. */
+  .passo { scroll-margin-bottom: calc(64px + env(safe-area-inset-bottom) + 24px); }
   .barras { --val: 36px; }
   .faixa { grid-template-columns: 1fr 1fr; }
   .faixa-trilho { grid-column: 1 / -1; grid-row: 2; }
@@ -1950,6 +1961,13 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 .cad-col-ficha { display: grid; align-content: start; gap: 10px; min-width: 0; }
 @media (min-width: 1024px) {
   .cad-grade { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: start; }
+  /* O painel dos pedidos de teste é mais alto que a caixa do modal (788 px antes do teste e 1.520 px depois, contra 555 px
+     de caixa a 1280 x 720), e por isso ele fica preso pelo pé, e não pelo topo: quando a ficha rola, o painel sobe junto
+     até o pé dele chegar ao respiro de 24 px do fim da caixa e para ali, com o resultado do teste à vista e sem coluna
+     vazia ao lado da ficha. No topo da caixa ele começa no lugar de sempre, porque o painel não sai da própria linha da
+     grade. Preso pelo topo, o pedido que está rodando ficaria embaixo, fora da vista, já que rolarNoModal
+     (65-cadastro.js) rola só a caixa do modal. */
+  .cad-teste { position: sticky; bottom: 0; align-self: end; }
 }
 
 /* ---------- prévia da ficha: o cabeçalho do cartão do Catálogo, que acompanha o que se escreve ---------- */
@@ -2301,6 +2319,13 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 .mz-dono { display: block; font-size: 12px; line-height: 16px; color: var(--tinta-3); }
 .mz-verifica { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 0 6px; border-radius: var(--r-pilula); background: var(--papel-2); border: 1px solid var(--traco); font-size: 12px; line-height: 20px; font-weight: 500; color: var(--tinta-2); cursor: help; }
 .mz-verifica .icone { width: 13px; height: 13px; }
+/* O selo e a contagem de ajustes entram na ordem do Tab (abrem a dica), então têm 24 px de altura no desktop. A margem
+   negativa devolve os pixels que sobram, e a linha da tabela e a do cartão de sugestão ficam com a altura de antes.
+   Só com mouse: no toque, a classe .origem (20-componentes.css) já dá 44 px à contagem de ajustes. */
+@media (min-width: 720px) and (pointer: fine) {
+  .mz-verifica { min-height: 24px; margin-block: -1px; }
+  .mz-ajustes { display: inline-flex; align-items: center; min-height: 24px; margin-block: -2px; }
+}
 @media (max-width: 719px) {
   /* o selo é dica por toque: a área de 44 px é do elemento, e o contorno de pílula é desenhado por dentro */
   .mz-verifica { position: relative; min-height: 44px; padding: 0 12px 0 10px; border-color: transparent; background: transparent; isolation: isolate; }
@@ -2399,7 +2424,9 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 .mz-contadores > div { flex: 1 1 0; padding: 10px 14px; border-radius: var(--r-controle); background: var(--papel-3); }
 .mz-contadores dt { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--tinta-2); }
 .mz-contadores dt .icone { width: 13px; height: 13px; }
-.mz-contadores dd { margin: 4px 0 0; font: 400 clamp(28px, 2.4vw, 38px)/1 var(--f-capa); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--tinta); }
+/* Quando o número muda, ele cresce 1,3× e volta (atualizarContadores, 70-matriz.js). A caixa tem a largura do número e
+   cresce a partir da borda esquerda, onde ele se alinha, então a ênfase fica dentro do cartão. */
+.mz-contadores dd { width: fit-content; margin: 4px 0 0; font: 400 clamp(28px, 2.4vw, 38px)/1 var(--f-capa); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--tinta); transform-origin: left center; }
 .mz-ct-melhorou { background: var(--ok-fundo) !important; } .mz-ct-melhorou dt, .mz-ct-melhorou dd { color: var(--ok) !important; }
 .mz-ct-piorou { background: var(--erro-fundo) !important; } .mz-ct-piorou dt, .mz-ct-piorou dd { color: var(--erro) !important; }
 .mz-grade { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: 6px; justify-content: start; }
@@ -2414,7 +2441,8 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 @media (pointer: coarse), (max-width: 719px) { .mz-grade { grid-template-columns: repeat(auto-fill, 44px); } .mz-lad { width: 44px; height: 44px; } }
 .mz-legenda { display: flex; gap: 16px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 16px; color: var(--tinta-3); }
 .mz-legenda li { display: inline-flex; align-items: center; gap: 6px; }
-.mz-legenda i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+/* marca redonda: o quadrado vazado lembrava uma caixa de seleção desmarcada, ao lado das caixas de verdade */
+.mz-legenda i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .mz-leg-i { background: var(--papel-3); border: 1px solid var(--traco-forte); } .mz-leg-m { background: var(--ok-fundo); border: 1px solid var(--ok); } .mz-leg-p { background: var(--erro-fundo); border: 1px solid var(--erro); }
 .mz-bloqueio p { margin: 0; padding-top: 4px; font-size: 13px; line-height: 20px; }
 .mz-correcao { display: flex; gap: 10px; padding: 14px 16px; border-radius: var(--r-cartao); background: var(--quente-suave); border: 1px dashed var(--quente-1); font-size: 13px; line-height: 20px; }
@@ -2464,14 +2492,19 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 .mz-marcas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
 .mz-marca { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; line-height: 18px; cursor: pointer; }
 /* O quadrado de 18 px é desenhado em 20-componentes.css; a caixa de clique tem 24 px no desktop e 44 px no toque.
-   A margem é a que o navegador dava à caixa nativa (3 px, e 4 px à esquerda), menos a sobra da caixa de clique, para
-   o quadrado e o nome do tipo ficarem onde estavam. */
+   Em cima, à direita e embaixo a margem é a que o navegador dava à caixa nativa (3 px), menos a sobra da caixa de
+   clique. À esquerda fica só a sobra, sem os 4 px da margem nativa: a borda do quadrado cai no eixo do título e dos
+   campos da gaveta, e a caixa de clique sobra 3 px (desktop) ou 13 px (toque) para fora do rótulo, dentro do respiro
+   de 20 px da gaveta. */
 .mz-marca input {
   --caixa: 18px; --alvo: 24px; --sobra: calc((var(--caixa) - var(--alvo)) / 2);
-  margin: calc(3px + var(--sobra)) calc(3px + var(--sobra)) calc(3px + var(--sobra)) calc(4px + var(--sobra));
+  margin: calc(3px + var(--sobra)) calc(3px + var(--sobra)) calc(3px + var(--sobra)) var(--sobra);
 }
 @media (pointer: coarse), (max-width: 719px) { .mz-marca input { --alvo: 44px; } }
-@media (max-width: 719px) { .mz-marcas { grid-template-columns: minmax(0, 1fr); } .mz-marca { min-height: 44px; } }
+@media (max-width: 719px) {
+  .mz-marcas { grid-template-columns: minmax(0, 1fr); }
+  .mz-marca { min-height: 44px; }
+}
 .mz-det { display: grid; gap: 4px; margin: 0; font-size: 13px; line-height: 20px; }
 .mz-det dt { margin-top: 10px; font: 600 12px/16px var(--f-texto); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-3); }
 .mz-det dd { margin: 0; }
@@ -2565,6 +2598,14 @@ html.app-ativo, html.app-ativo body { margin: 0; background: var(--papel-2); }
 .grafico-tabela { overflow-x: auto; }
 /* cabeçalho da tabela de notas: nome completo na tela larga, rótulo curto abaixo de 720 px (nomeQueEncolhe em 80-qualidade.js) */
 .grafico-tabela .nome-curto { display: none; }
+/* Na tela larga a tabela tem até 760 px, a semana fica com 25% e as colunas de nota dividem o resto em partes iguais
+   (table-layout: fixed): com a largura automática, a coluna do nome mais longo ocupava metade da tabela, e a primeira
+   nota ficava a mais de 500 px da semana. O nome do agente quebra em linhas no cabeçalho, alinhado pela base. */
+@media (min-width: 720px) {
+  .grafico-tabela .tabela { table-layout: fixed; max-width: 760px; }
+  .grafico-tabela .tabela th { white-space: normal; vertical-align: bottom; }
+  .grafico-tabela .tabela th:first-child { width: 25%; }
+}
 
 /* ---------- leitor de registros ---------- */
 .q-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -2823,6 +2864,18 @@ th.reg-perfil, td.reg-perfil { min-width: 176px; }
   #q4 > .risco-cab { break-after: avoid; page-break-after: avoid; }
   #q4 > .tabela-rolagem { padding-bottom: 28px; background: none; break-inside: avoid; page-break-inside: avoid; }
 
+  /* Qualidade: cada linha do gráfico de concordância (o nome da alavanca e a barra empilhada) não se parte entre duas
+     folhas. A lista vira coluna flexível, com o mesmo vão de 10 px, pelo mesmo motivo do #q4: o Chromium ignora o
+     break-inside: avoid de um item de grid. */
+  .conc-lista { display: flex; flex-direction: column; gap: 10px; }
+  .conc-linha { break-inside: avoid; page-break-inside: avoid; }
+
+  /* Matriz: as duas grades da tela (a da página e a das sugestões com a oficina) viram coluna flexível, com o mesmo vão de
+     20 px. Em grade, o cartão de sugestão que pulava para a folha seguinte deixava um vão de um quarto de folha antes do
+     histórico. O align-items volta a stretch porque o align-items: start da .mz-baixo, na coluna flexível, passa a valer
+     na horizontal e encolhia a oficina, que não tem largura própria por ser container-type: inline-size. */
+  .mz-tela, .mz-baixo { display: flex; flex-direction: column; gap: 20px; align-items: stretch; }
+
   /* a tabela da Matriz tem layout de celular abaixo de 1000 px de largura; na folha ela volta a ser tabela */
   .mz-tabela { display: table; table-layout: fixed; }
   .mz-tabela thead { display: table-header-group; position: static; width: auto; height: auto; overflow: visible; clip: auto; }
@@ -2832,6 +2885,8 @@ th.reg-perfil, td.reg-perfil { min-width: 176px; }
   .mz-tabela tbody tr:first-child td, .mz-tabela tbody tr:first-child th { border-top: 0; }
   .mz-tabela td::before { content: none; }
   .mz-editar { display: none !important; }
+  /* o botão que abre as versões antigas do histórico só tem uso na tela */
+  .mz-hist-mais { display: none !important; }
 }
 
 html.sem-js .so-com-js { display: none !important; }
@@ -2936,7 +2991,7 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
       tipoNegocio: "Minutas e Contratos",
       area: "Contratos de Suprimentos",
       responsavel: "otavio",
-      finalidade: "Analisa a minuta lida no ContractPod para identificar as alavancas da matriz, e a análise volta a quem pediu no Teams depois de o gestor do contrato revisar as alavancas de confiança baixa.",
+      finalidade: "Analisa a minuta lida no ContractPod para identificar as alavancas da matriz, e a análise volta a quem pediu no Teams depois que o gestor do contrato revisar as alavancas de confiança baixa.",
       exemplos: [
         "Analise a minuta do contrato de transporte de resinas com a Transquímica Itaparica.",
         "Quais alavancas da matriz aparecem na minuta de locação de guindastes?",
@@ -3335,7 +3390,7 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
     {
       id: "supervisao",
       tema: "Supervisão humana",
-      faz: "A alavanca de confiança baixa só segue depois de o gestor do contrato decidir no Teams, e toda mudança da matriz passa por teste e pela aprovação da dona.",
+      faz: "A alavanca de confiança baixa só segue depois que o gestor do contrato decidir no Teams, e toda mudança da matriz passa por teste e pela aprovação da dona.",
       onde: [{ rotulo: "Revisão do gestor no Agente Palha", rota: "palha" }, { rotulo: "Aprovação na Matriz", rota: "matriz" }]
     },
     {
@@ -5309,10 +5364,11 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
         "</div></div></div>" +
         '<section class="orq rv" aria-labelledby="orq-titulo">' +
         '<header class="orq-topo"><div><h2 id="orq-titulo" class="titulo-cartao">Por dentro do orquestrador</h2>' +
-        '<p class="orq-intro">Cada pedido passa por seis passos antes de a resposta chegar ao Teams.</p></div>' +
+        '<p class="orq-intro">Cada pedido passa por seis passos antes que a resposta chegue ao Teams.</p></div>' +
         '<div class="orq-fluxo"></div></header>' +
         '<ol class="orq-passos"></ol></section></div>';
 
+      refs.janela = sec.querySelector(".janela-teams");
       refs.msgs = sec.querySelector(".jt-mensagens");
       refs.escolha = sec.querySelector(".jt-escolha");
       refs.cartoes = sec.querySelector(".jt-cartoes");
@@ -5567,9 +5623,17 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
       return e;
     }
 
+    // Cada palavra da citação vai num bloco em linha (.cit-palavra, 40-teams.css): a citação que não cabe na bolha quebra
+    // entre as palavras, e um código como COT-2026-1187 não se parte no hífen. O texto do selo continua o mesmo.
     function fontesChip(no, texto) {
       var c = BK.h('<span class="chip chip-mono">' + BK.icone("link") + "<span></span></span>");
-      c.lastChild.textContent = texto;
+      texto.split(" ").forEach(function (palavra, i) {
+        if (i) c.lastChild.appendChild(document.createTextNode(" "));
+        var bloco = document.createElement("span");
+        bloco.className = "cit-palavra";
+        bloco.textContent = palavra;
+        c.lastChild.appendChild(bloco);
+      });
       no.querySelector(".msg-fontes").appendChild(c);
     }
 
@@ -5615,7 +5679,54 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
       el.scrollIntoView({ block: "nearest", behavior: BK.reduzido ? "auto" : "smooth" });
     }
 
+    /* Abaixo de 1200 px o painel fica embaixo da conversa (40-teams.css). Ali a página acompanha os passos 1 a 4 no
+       painel e, quando a resposta chega (passo 5), volta para a janela do Teams e não desce mais: quem está no celular vê a
+       resposta chegar e avalia sem procurar a conversa. Com os dois lado a lado, o painel acompanha os seis passos. */
+    var PASSO_DA_RESPOSTA = 4;
+
+    function painelEmbaixoDaConversa() {
+      return refs.passos.getBoundingClientRect().top >= refs.msgs.getBoundingClientRect().bottom;
+    }
+
+    function acompanharPasso(i, ctx) {
+      pararDeSeguirOPasso();
+      if (i >= PASSO_DA_RESPOSTA && painelEmbaixoDaConversa()) return;
+      acompanhar(passoEl(i), ctx);
+      if (painelEmbaixoDaConversa() && !(ctx && ctx.rapido)) seguirOPasso(passoEl(i));
+    }
+
+    /* Com o painel embaixo da conversa, a página desce até o passo quando ele ainda está vazio, e o conteúdo dele (a
+       frase, as fichas, as barras, o duto) entra depois. Enquanto o passo roda, cada vez que ele cresce a página
+       acompanha de novo: o passo que cabe na tela fica inteiro entre o cabeçalho e a barra de baixo, descontados pelo
+       scroll-margin da .passo (40-teams.css), e o passo mais alto que a tela mostra o pé, onde está o que acabou de
+       entrar. Com os dois painéis lado a lado nada muda. */
+    var observadorDoPasso = typeof ResizeObserver === "function" ? new ResizeObserver(function (entradas) {
+      entradas.forEach(function (entrada) { mostrarOPassoQueCresceu(entrada.target); });
+    }) : null;
+
+    function seguirOPasso(passo) {
+      if (observadorDoPasso) observadorDoPasso.observe(passo);
+    }
+
+    function pararDeSeguirOPasso() {
+      if (observadorDoPasso) observadorDoPasso.disconnect();
+    }
+
+    function mostrarOPassoQueCresceu(passo) {
+      var estilo = getComputedStyle(passo);
+      var alturaVisivel = window.innerHeight - parseFloat(estilo.scrollMarginTop) - parseFloat(estilo.scrollMarginBottom);
+      var cabe = passo.getBoundingClientRect().height <= alturaVisivel;
+      passo.scrollIntoView({ block: cabe ? "nearest" : "end", behavior: BK.reduzido ? "auto" : "smooth" });
+    }
+
+    // O topo da janela para logo abaixo do cabeçalho fixo, pelo scroll-margin-top da .janela-teams (40-teams.css).
+    function voltarParaAJanela(ctx) {
+      if (ctx && ctx.rapido) return;
+      refs.janela.scrollIntoView({ block: "start", behavior: BK.reduzido ? "auto" : "smooth" });
+    }
+
     function limparTudo() {
+      pararDeSeguirOPasso();
       Array.prototype.forEach.call(refs.passos.children, function (li, i) {
         li.className = "passo pendente";
         li.querySelector(".passo-corpo").innerHTML = "";
@@ -5659,8 +5770,9 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
       if (!rodada) novaRodada(0);
       var plano = rodada.plano;
       estadoPasso(i, "ativo");
-      acompanhar(passoEl(i), ctx);
+      acompanharPasso(i, ctx);
       var resultado = await [passo1, passo2, passo3, passo4, passo5, passo6][i](plano, ctx);
+      pararDeSeguirOPasso();
       estadoPasso(i, "feito");
       return resultado;
     }
@@ -5905,7 +6017,8 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
       }
       pendurar(no);
       rodada.respostaNo = no;
-      acompanhar(no, ctx);
+      if (painelEmbaixoDaConversa()) voltarParaAJanela(ctx);
+      else acompanhar(no, ctx);
       var etiquetaEl = etiquetaAgente(no, etiqueta);
       // a etiqueta usa o nome pelo qual o agente é chamado; o title leva o nome completo da ficha
       if (quemRespondeu) etiquetaEl.title = "Respondido por " + quemRespondeu.completo + " · v" + quemRespondeu.versao;
@@ -8704,22 +8817,61 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
     });
   }
 
-  /* Rola só a caixa do modal, e só o necessário, para a página atrás dele não se mover. Com aoTopo, o alvo cujo topo
-     está fora da vista sobe até o topo da caixa. Sem aoTopo, o alvo entra inteiro pela borda mais próxima. */
-  function rolarNoModal(caixa, alvo, aoTopo) {
+  /* Quanto a caixa do modal precisa rolar para mostrar o alvo. Com aoTopo, o alvo cujo topo está fora da vista sobe até
+     o topo da caixa. Sem aoTopo, o alvo entra inteiro pela borda mais próxima. */
+  function deslocamentoNoModal(caixa, alvo, aoTopo) {
     var limite = caixa.getBoundingClientRect();
     var r = alvo.getBoundingClientRect();
     var folga = 16;
-    var deslocamento = 0;
     var topoNaVista = r.top >= limite.top + folga && r.top <= limite.bottom - 3 * folga;
-    if (aoTopo) {
-      if (!topoNaVista) deslocamento = r.top - limite.top - folga;
-    } else if (r.top < limite.top + folga) {
-      deslocamento = r.top - limite.top - folga;
-    } else if (r.bottom > limite.bottom - folga) {
-      deslocamento = Math.min(r.bottom - limite.bottom + folga, r.top - limite.top - folga);
+    if (aoTopo) return topoNaVista ? 0 : r.top - limite.top - folga;
+    if (r.top < limite.top + folga) return r.top - limite.top - folga;
+    if (r.bottom > limite.bottom - folga) return Math.min(r.bottom - limite.bottom + folga, r.top - limite.top - folga);
+    return 0;
+  }
+
+  /* Rola só a caixa do modal, e só o necessário, para a página atrás dele não se mover. Devolve a rolagem de destino,
+     ou null quando a caixa não precisa rolar.
+     A partir de 1024 px o painel dos pedidos fica preso pelo pé (position: sticky, 65-cadastro.css), e enquanto ele está
+     preso a rolagem da caixa não move o alvo. Por isso o destino é achado aplicando o deslocamento e medindo de novo, no
+     mesmo quadro e sem a tela ser pintada no meio, até o alvo parar no lugar. Com o painel preso o deslocamento se repete
+     igual até ele soltar: a 1280 x 720 o trecho preso tem cerca de 1.000 px, que 40 voltas atravessam mesmo com passos de
+     34 px. Achado o destino, a caixa volta à partida e rola suave até lá. Com umPassoSo, a caixa aplica o deslocamento
+     uma vez só e não atravessa o trecho preso. */
+  function rolarNoModal(caixa, alvo, aoTopo, umPassoSo) {
+    var partida = caixa.scrollTop;
+    var voltas = umPassoSo ? 1 : 40;
+    for (var volta = 0; volta < voltas; volta += 1) {
+      var deslocamento = deslocamentoNoModal(caixa, alvo, aoTopo);
+      var antes = caixa.scrollTop;
+      if (Math.abs(deslocamento) < 1) break;
+      caixa.scrollTop = antes + deslocamento;
+      if (caixa.scrollTop === antes) break;      // a caixa chegou ao limite da rolagem
     }
-    if (deslocamento) caixa.scrollBy({ top: deslocamento, behavior: BK.reduzido ? "auto" : "smooth" });
+    var destino = caixa.scrollTop;
+    caixa.scrollTop = partida;
+    if (Math.abs(destino - partida) < 1) return null;
+    caixa.scrollTo({ top: destino, behavior: BK.reduzido ? "auto" : "smooth" });
+    return destino;
+  }
+
+  // O alvo está inteiro entre a borda de cima e a de baixo da caixa do modal.
+  function inteiroNoModal(caixa, alvo) {
+    var limite = caixa.getBoundingClientRect();
+    var r = alvo.getBoundingClientRect();
+    return r.top >= limite.top && r.bottom <= limite.bottom;
+  }
+
+  // Resolve quando a caixa chega à rolagem de destino, ou depois de 1,2 s se alguém rolar a caixa no caminho.
+  function chegarAoDestino(caixa, destino) {
+    var limite = performance.now() + 1200;
+    return new Promise(function (resolver) {
+      function conferir() {
+        if (Math.abs(caixa.scrollTop - destino) < 1 || performance.now() > limite) resolver();
+        else requestAnimationFrame(conferir);
+      }
+      conferir();
+    });
   }
 
   function marcarComoPrimario(botao, primario) {
@@ -8922,7 +9074,17 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
       teste.pular = semAnimar || BK.reduzido;
       limparPainel();
       atualizarRodape();
-      if (!semAnimar) rolarNoModal(el.corpo, el.painel, true);
+      // A caixa sobe até o topo do painel. Com a caixa rolada até o fim, a 1280 x 720 o primeiro pedido fica acima da
+      // vista: a subida atravessa o trecho em que o painel está preso, e o primeiro pedido só começa quando a caixa chega,
+      // para não rodar fora da vista enquanto ela ainda sobe. Quando ele já está à vista, como a 1440 x 900, a caixa dá
+      // um passo só e o pedido começa logo: atravessar o trecho preso levaria a caixa até o topo do formulário, e ela
+      // teria de descer de novo atrás dos últimos pedidos.
+      var primeiroPedidoAVista = inteiroNoModal(el.corpo, el.painel.querySelector(".cad-ped"));
+      var destino = semAnimar ? null : rolarNoModal(el.corpo, el.painel, true, primeiroPedidoAVista);
+      if (destino !== null && !primeiroPedidoAVista && !teste.pular) {
+        await chegarAoDestino(el.corpo, destino);
+        if (rodada !== teste.rodada) return;
+      }
       var linhas = el.painel.querySelectorAll(".cad-ped");
       for (var i = 0; i < linhas.length; i += 1) {
         await rodarUmPedido(linhas[i], D.cadastro.pedidosDeTeste[i], nomeDaFichaNova, rodada);
@@ -9388,7 +9550,7 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
     dados().matriz.alavancas = C.clonar(M.pub); dados().matriz.historico = C.clonar(M.historico);
     BK.estado.matriz.versao = nova; BK.estado.matriz.rascunho = null;
     redesenharTudo(true);
-    BK.ui.toast("Versão " + nova + " publicada. O Agente Palha passa a citá-la nas próximas análises.");
+    avisarPublicacao("Versão " + nova + " publicada. O Agente Palha passa a citá-la nas próximas análises.");
     BK.emit("matriz:publicada", { versao: nova });
   }
 
@@ -9934,9 +10096,20 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
     publicacao: "A dona aprova e publica a versão 1.8. A versão cai no topo do histórico, e o Agente Palha passa a citá-la nas próximas análises."
   };
 
-  // Código de alavanca e de contrato não quebra no hífen ("AL-" numa linha e "07" na outra).
+  // Código de alavanca e de contrato não quebra no hífen ("AL-" numa linha e "07" na outra), nem o verbo com o pronome
+  // depois do hífen ("citá-" numa linha e "la" na outra).
+  var VERBO_COM_PRONOME = /[A-Za-zÀ-ú]+-(?:la|lo|las|los)\b/g;
   function htmlSemQuebrarCodigo(texto) {
-    return esc(texto).replace(/\b(?:AL|CR)-\d{2}\b/g, '<span class="mz-sem-quebra">$&</span>');
+    return esc(texto).replace(/\b(?:AL|CR)-\d{2}\b/g, '<span class="mz-sem-quebra">$&</span>')
+      .replace(VERBO_COM_PRONOME, '<span class="mz-sem-quebra">$&</span>');
+  }
+
+  // O toast (BK.ui.toast, em 20-componentes.js) recebe só texto. Depois que ele aparece, o texto dele é trocado pelo
+  // mesmo texto com os spans que não quebram no hífen; se a estrutura do toast mudar, o aviso continua, só sem o span.
+  function avisarPublicacao(texto) {
+    BK.ui.toast(texto);
+    var textoDoToast = document.querySelector(".bk-toasts .toast > span");
+    if (textoDoToast && textoDoToast.textContent === texto) textoDoToast.innerHTML = htmlSemQuebrarCodigo(texto);
   }
 
   // Todas as frases ficam empilhadas e invisíveis atrás da atual, e por isso o cartão do fluxo tem sempre
@@ -11195,13 +11368,15 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
     ["rev", "q", 10.2, 10.4, 10.7, 11.3]
   ];
   /* Pulsos do roteiro: tom, janela de tempo e a rota por âncoras. O pedido desce quente; a resposta sobe fria e chega à
-     Interface antes de a etiqueta do NICO aparecer; a cópia só sai para o Avaliador depois que a resposta chegou. */
+     Interface antes de a etiqueta do NICO aparecer; a cópia só sai para o Avaliador depois que a resposta chegou.
+     soLargo: o pulso só existe na tela larga. No modo estreito, o caminho do Agente Palha ao ContractPod desce pela
+     linha "Fase 2 · Genie do Databricks" e passa sobre esse texto. */
   var PULSOS = [
     { tom: "q", t: [5.35, 5.95], rota: ["int_b", "cat_t"] },
     { tom: "q", t: [6.35, 6.85], rota: ["cat_b", "nor_t"] },
     { tom: "f", t: [6.88, 7.45], rota: ["nor_t", "cat_b", "cat_t", "int_b"] },
     { tom: "f", t: [7.75, 8.25], rota: ["cat_t", "orq_r", "av_l"] },
-    { tom: "f", t: [8.85, 9.35], rota: ["pal_b", "cp_t"] },
+    { tom: "f", t: [8.85, 9.35], rota: ["pal_b", "cp_t"], soLargo: true },
     { tom: "f", t: [9.45, 9.9], rota: ["cp_r", "mz_l"] },
     { tom: "q", t: [10.0, 10.45], rota: ["mz_r", "rev_l"], trac: true },
     { tom: "f", t: [10.5, 11.05], rota: ["rev_b", "e1", "e2", "cp_b"] }
@@ -11592,13 +11767,25 @@ window.BK_ROI = {"custo_unitario": {"agente_palha": {"valor": 2.28, "unidade": "
   }
 
   /* ---------- pulsos ---------- */
+  /* O fio é o caminho que o pulso já percorreu, e ele fica na tela até a espera. No modo estreito (abaixo de 820 px,
+     60-controle.js) as placas ficam umas embaixo das outras, e os fios dos planos 2 e 3 (do Teams ao Catálogo, do
+     Catálogo ao NICO e do Orquestrador ao Avaliador) passavam sobre os textos do Orquestrador e do Catálogo e pela borda
+     direita das placas durante o plano do Agente Palha. Por isso, no modo estreito, os fios somem nos 0,3 s antes desse
+     plano (de 8,3 a 8,6 s, depois que o último pulso do plano 3 chegou, em 8,25 s), e os pulsos do plano correm sem
+     deixar fio. Na tela larga nada muda. */
+  var PLANO_PALHA = 8.6, FIO_SOME_EM = 0.3;
+  function forcaDoFio(t) {
+    if (N.estreito) return 1 - seg(t, PLANO_PALHA - FIO_SOME_EM, PLANO_PALHA);
+    return 1 - seg(t, 11.0, 11.8);
+  }
+
   function pulsos(t, reduzido) {
     var lista = [];
     if (reduzido) return lista;
     PULSOS.forEach(function (p) {
       var pp = seg(t, p.t[0], p.t[1]);
-      if (pp <= 0) return;
-      lista.push({ rota: p.rota, tom: p.tom, p: eM(pp), trac: !!p.trac, fio: 1 - seg(t, 11.0, 11.8) });
+      if (pp <= 0 || (p.soLargo && N.estreito)) return;
+      lista.push({ rota: p.rota, tom: p.tom, p: eM(pp), trac: !!p.trac, fio: forcaDoFio(t) });
     });
     var rel = t - T.fim - 0.7;
     if (rel >= 0) {
